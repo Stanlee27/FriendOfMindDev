@@ -1,0 +1,390 @@
+<!-- Mood Tracker Popup -->
+{% csrf_token %}
+<div id="moodTrackerModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+    <div class="bg-gradient-to-br from-blue-900 to-purple-900 rounded-2xl shadow-2xl max-w-md w-full max-h-[95vh] sm:max-h-[90vh] overflow-y-auto my-auto">
+        <!-- Header -->
+        <div class="bg-white bg-opacity-10 backdrop-blur-sm p-4 sm:p-6 border-b border-white border-opacity-20 sticky top-0 z-10">
+            <div class="flex justify-between items-start">
+                <div class="flex-1 pr-2">
+                    <h2 class="text-xl sm:text-2xl font-bold text-white">How are you feeling today?</h2>
+                    <p class="text-xs sm:text-sm text-gray-300 mt-1">Take a moment to check in with yourself</p>
+                </div>
+                <button onclick="closeMoodTracker()" class="text-white hover:text-gray-300 flex-shrink-0">
+                    <i class="fas fa-times text-xl sm:text-2xl"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Initial Mood Selection -->
+        <div id="moodSelectionStep" class="p-4 sm:p-6">
+            <div class="mb-6">
+                <label class="block text-white font-semibold mb-4 text-center">Select your mood:</label>
+                <div class="flex justify-between items-center space-x-1 sm:space-x-2">
+                    <button onclick="selectMood(1)" class="mood-option flex-1 flex flex-col items-center p-2 sm:p-3 rounded-lg hover:bg-white hover:bg-opacity-20 transition transform hover:scale-110" data-mood="1">
+                        <span class="text-3xl sm:text-4xl mb-1 sm:mb-2">😢</span>
+                        <span class="text-white text-xs text-center leading-tight">Very Sad</span>
+                    </button>
+                    <button onclick="selectMood(2)" class="mood-option flex-1 flex flex-col items-center p-2 sm:p-3 rounded-lg hover:bg-white hover:bg-opacity-20 transition transform hover:scale-110" data-mood="2">
+                        <span class="text-3xl sm:text-4xl mb-1 sm:mb-2">😔</span>
+                        <span class="text-white text-xs text-center leading-tight">Sad</span>
+                    </button>
+                    <button onclick="selectMood(3)" class="mood-option flex-1 flex flex-col items-center p-2 sm:p-3 rounded-lg hover:bg-white hover:bg-opacity-20 transition transform hover:scale-110" data-mood="3">
+                        <span class="text-3xl sm:text-4xl mb-1 sm:mb-2">😐</span>
+                        <span class="text-white text-xs text-center leading-tight">Neutral</span>
+                    </button>
+                    <button onclick="selectMood(4)" class="mood-option flex-1 flex flex-col items-center p-2 sm:p-3 rounded-lg hover:bg-white hover:bg-opacity-20 transition transform hover:scale-110" data-mood="4">
+                        <span class="text-3xl sm:text-4xl mb-1 sm:mb-2">😊</span>
+                        <span class="text-white text-xs text-center leading-tight">Happy</span>
+                    </button>
+                    <button onclick="selectMood(5)" class="mood-option flex-1 flex flex-col items-center p-2 sm:p-3 rounded-lg hover:bg-white hover:bg-opacity-20 transition transform hover:scale-110" data-mood="5">
+                        <span class="text-3xl sm:text-4xl mb-1 sm:mb-2">😄</span>
+                        <span class="text-white text-xs text-center leading-tight">Very Happy</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Optional Notes -->
+            <div class="mb-4 sm:mb-6">
+                <label class="block text-white font-semibold mb-2 text-sm sm:text-base">Add a note (optional):</label>
+                <textarea id="moodNotes" rows="3" class="w-full px-3 sm:px-4 py-2 bg-white bg-opacity-10 border border-white border-opacity-20 rounded-lg text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500 resize-none text-sm" placeholder="What's on your mind?"></textarea>
+            </div>
+
+            <button id="submitMoodBtn" disabled class="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 disabled:cursor-not-allowed text-white font-semibold py-2 sm:py-3 rounded-lg transition text-sm sm:text-base" onclick="submitMood()">
+                <i class="fas fa-check mr-2"></i>Log My Mood
+            </button>
+        </div>
+
+        <!-- Response Step -->
+        <div id="moodResponseStep" class="hidden p-4 sm:p-6">
+            <!-- Loading -->
+            <div id="moodLoading" class="text-center py-8">
+                <i class="fas fa-spinner fa-spin text-5xl text-white mb-4"></i>
+                <p class="text-white">Logging your mood...</p>
+            </div>
+
+            <!-- Response Content -->
+            <div id="moodResponse" class="hidden">
+                <div class="text-center mb-6">
+                    <div id="responseIcon" class="text-6xl mb-4"></div>
+                    <p id="responseMessage" class="text-white text-lg font-semibold mb-2"></p>
+                </div>
+
+                <!-- Suggestions -->
+                <div id="suggestionBox" class="bg-white bg-opacity-10 rounded-lg p-4 mb-6">
+                    <p id="suggestionText" class="text-white font-semibold mb-3"></p>
+                    <div id="suggestionActions" class="space-y-2"></div>
+                </div>
+
+                <!-- Stats -->
+                <div class="grid grid-cols-3 gap-3 mb-6">
+                    <div class="bg-white bg-opacity-10 rounded-lg p-3 text-center">
+                        <p class="text-2xl font-bold text-white" id="totalEntries">0</p>
+                        <p class="text-xs text-gray-300">Total Logs</p>
+                    </div>
+                    <div class="bg-white bg-opacity-10 rounded-lg p-3 text-center">
+                        <p class="text-2xl font-bold text-white" id="avgMood">0</p>
+                        <p class="text-xs text-gray-300">Avg Mood</p>
+                    </div>
+                    <div class="bg-white bg-opacity-10 rounded-lg p-3 text-center">
+                        <p class="text-2xl font-bold text-white" id="currentStreak">0</p>
+                        <p class="text-xs text-gray-300">Day Streak</p>
+                    </div>
+                </div>
+
+                <button onclick="closeMoodTracker()" class="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-3 rounded-lg transition">
+                    <i class="fas fa-check mr-2"></i>Continue to Dashboard
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let selectedMood = null;
+
+// Check if mood should be shown on page load
+document.addEventListener('DOMContentLoaded', function() {
+    // Only show for regular users (NOT admins/staff)
+    const isAdmin = {% if request.user.is_staff or request.user.is_superuser %}true{% else %}false{% endif %};
+    
+    if (isAdmin) {
+        // Admins don't need to log mood - they only view/analyze data
+        return;
+    }
+    
+    // Check if this is a login redirect (user just logged in)
+    // Clear sessionStorage to allow modal to show on every login
+    const urlParams = new URLSearchParams(window.location.search);
+    const fromLogin = urlParams.get('login') === 'true' || 
+                      document.referrer.includes('/login') ||
+                      document.referrer.includes('/auth/login') ||
+                      sessionStorage.getItem('justLoggedIn') === 'true';
+    
+    if (fromLogin) {
+        // Clear the flag so modal can show on this login
+        sessionStorage.removeItem('moodTrackerShown');
+        sessionStorage.removeItem('justLoggedIn');
+    }
+    
+    // Only show for authenticated users and not on certain pages
+    const currentPath = window.location.pathname;
+    const excludePaths = ['/login/', '/register/', '/logout/', '/account-suspended/'];
+    
+    if (!excludePaths.includes(currentPath)) {
+        // Always check and show if mood not logged today (removed sessionStorage check)
+        checkAndShowMoodTracker();
+    }
+});
+
+function checkAndShowMoodTracker() {
+    fetch('{% url "core:check_mood_logged" %}')
+        .then(response => response.json())
+        .then(data => {
+            if (!data.mood_logged) {
+                // User hasn't logged mood today, show popup
+                setTimeout(() => {
+                    showMoodTracker();
+                    // Mark as shown in this session (but will be cleared on next login)
+                    sessionStorage.setItem('moodTrackerShown', 'true');
+                }, 1000); // Show after 1 second
+            }
+            // If already logged today, don't show modal but don't set sessionStorage
+            // This allows it to show again on next login
+        })
+        .catch(error => {
+            console.error('Error checking mood:', error);
+            // On error, don't prevent showing on next page load
+        });
+}
+
+function showMoodTracker() {
+    document.getElementById('moodTrackerModal').classList.remove('hidden');
+    document.getElementById('moodTrackerModal').classList.add('flex');
+    document.body.style.overflow = 'hidden';
+}
+
+function closeMoodTracker() {
+    document.getElementById('moodTrackerModal').classList.add('hidden');
+    document.getElementById('moodTrackerModal').classList.remove('flex');
+    document.body.style.overflow = 'auto';
+    
+    // Mark as completed for this session (won't show again until next login)
+    sessionStorage.setItem('moodTrackerShown', 'true');
+    
+    // Reset for next time
+    selectedMood = null;
+    document.getElementById('moodSelectionStep').classList.remove('hidden');
+    document.getElementById('moodResponseStep').classList.add('hidden');
+    document.getElementById('submitMoodBtn').disabled = true;
+    document.getElementById('moodNotes').value = '';
+    document.querySelectorAll('.mood-option').forEach(btn => {
+        btn.classList.remove('bg-white', 'bg-opacity-30', 'ring-2', 'ring-white');
+    });
+}
+
+function selectMood(mood) {
+    selectedMood = mood;
+    
+    // Update UI
+    document.querySelectorAll('.mood-option').forEach(btn => {
+        btn.classList.remove('bg-white', 'bg-opacity-30', 'ring-2', 'ring-white');
+    });
+    
+    event.currentTarget.classList.add('bg-white', 'bg-opacity-30', 'ring-2', 'ring-white');
+    document.getElementById('submitMoodBtn').disabled = false;
+}
+
+function submitMood() {
+    if (!selectedMood) return;
+    
+    const notes = document.getElementById('moodNotes').value;
+    const formData = new FormData();
+    formData.append('mood_level', selectedMood);
+    formData.append('notes', notes);
+    
+    // Get CSRF token using helper function
+    const csrftoken = getCSRFToken();
+    if (!csrftoken) {
+        alert('Error: CSRF token not found. Please refresh the page and try again.');
+        return;
+    }
+    
+    // Add CSRF token to form data
+    formData.append('csrfmiddlewaretoken', csrftoken);
+    
+    // Show response step with loading
+    document.getElementById('moodSelectionStep').classList.add('hidden');
+    document.getElementById('moodResponseStep').classList.remove('hidden');
+    document.getElementById('moodLoading').classList.remove('hidden');
+    document.getElementById('moodResponse').classList.add('hidden');
+    
+    fetch('{% url "core:log_mood_popup" %}', {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-CSRFToken': csrftoken,
+            'X-Requested-With': 'XMLHttpRequest'
+        },
+        credentials: 'same-origin'
+    })
+    .then(response => {
+        // Check if response is ok
+        if (!response.ok) {
+            // Try to get error message from response
+            return response.json().then(data => {
+                throw new Error(data.message || 'Server error occurred');
+            }).catch(() => {
+                throw new Error('Network response was not ok (Status: ' + response.status + ')');
+            });
+        }
+        return response.json();
+    })
+    .then(data => {
+        if (data.success) {
+            // Load stats
+            fetch('{% url "core:mood_stats" %}', {
+                method: 'GET',
+                headers: {
+                    'X-CSRFToken': csrftoken,
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                credentials: 'same-origin'
+            })
+                .then(response => response.json())
+                .then(stats => {
+                    displayResponse(data, stats);
+                })
+                .catch(error => {
+                    console.error('Error loading stats:', error);
+                    // Still show response even if stats fail
+                    displayResponse(data, {total_entries: 0, average_mood: 0, current_streak: 0});
+                });
+        } else {
+            alert('Error: ' + (data.message || 'Failed to log mood. Please try again.'));
+            // Go back to selection step
+            document.getElementById('moodSelectionStep').classList.remove('hidden');
+            document.getElementById('moodResponseStep').classList.add('hidden');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error logging mood. Please try again.');
+        // Go back to selection step
+        document.getElementById('moodSelectionStep').classList.remove('hidden');
+        document.getElementById('moodResponseStep').classList.add('hidden');
+    });
+}
+
+function displayResponse(data, stats) {
+    // Hide loading, show response
+    document.getElementById('moodLoading').classList.add('hidden');
+    document.getElementById('moodResponse').classList.remove('hidden');
+    
+    // Set icon based on mood
+    const icons = {
+        1: '😢',
+        2: '😔',
+        3: '😐',
+        4: '😊',
+        5: '😄'
+    };
+    document.getElementById('responseIcon').textContent = icons[data.mood_level];
+    
+    // Set message
+    document.getElementById('responseMessage').textContent = data.message;
+    
+    // Set suggestion
+    document.getElementById('suggestionText').textContent = data.suggestion.text;
+    
+    // Set suggestion actions
+    const actionsHTML = data.suggestion.actions.map(action => 
+        `<a href="${action.link}" class="block bg-white bg-opacity-20 hover:bg-opacity-30 text-white px-4 py-2 rounded-lg transition text-center">
+            <i class="fas fa-arrow-right mr-2"></i>${action.text}
+        </a>`
+    ).join('');
+    document.getElementById('suggestionActions').innerHTML = actionsHTML;
+    
+    // Set stats
+    document.getElementById('totalEntries').textContent = stats.total_entries;
+    document.getElementById('avgMood').textContent = stats.average_mood;
+    document.getElementById('currentStreak').textContent = stats.current_streak;
+    
+    // Mark as completed for this session
+    sessionStorage.setItem('moodTrackerShown', 'true');
+}
+
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+function getCSRFToken() {
+    // Try multiple methods to get CSRF token
+    // Method 1: From hidden input field
+    const csrfInput = document.querySelector('[name=csrfmiddlewaretoken]');
+    if (csrfInput && csrfInput.value) {
+        return csrfInput.value;
+    }
+    
+    // Method 2: From meta tag (if available)
+    const metaTag = document.querySelector('meta[name=csrf-token]');
+    if (metaTag && metaTag.content) {
+        return metaTag.content;
+    }
+    
+    // Method 3: From cookie
+    const cookieToken = getCookie('csrftoken');
+    if (cookieToken) {
+        return cookieToken;
+    }
+    
+    return null;
+}
+</script>
+
+<style>
+.mood-option {
+    cursor: pointer;
+    min-width: 0; /* Prevents flex items from overflowing */
+}
+
+.mood-option:active {
+    transform: scale(0.95);
+}
+
+/* Smooth scrolling for modal content */
+#moodTrackerModal > div {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
+}
+
+#moodTrackerModal > div::-webkit-scrollbar {
+    width: 6px;
+}
+
+#moodTrackerModal > div::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+#moodTrackerModal > div::-webkit-scrollbar-thumb {
+    background-color: rgba(255, 255, 255, 0.3);
+    border-radius: 3px;
+}
+
+/* Ensure text doesn't overflow on small screens */
+#moodTrackerModal .text-xs {
+    word-break: break-word;
+    hyphens: auto;
+}
+</style>
+
